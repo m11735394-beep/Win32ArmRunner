@@ -1,0 +1,34 @@
+<Page
+    x:Class="Win32ArmRunner.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="12">
+            <Button Content="Вибрати програму (.exe)" Click="OnPickExe"/>
+            <Slider x:Name="MemoryLimit" Header="Пам'ять (МБ)"
+                    Minimum="16" Maximum="256" Value="64" Width="180" Margin="12,0,0,0"/>
+            <Slider x:Name="SpeedLimit" Header="Швидкість (KIPS)"
+                    Minimum="50" Maximum="5000" Value="500" Width="180" Margin="12,0,0,0"/>
+        </StackPanel>
+
+        <ListView x:Name="ProgramList" Grid.Row="1" Margin="12" SelectionMode="Single">
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Title}" FontWeight="Bold"/>
+                        <TextBlock Text="{Binding Architecture}" FontSize="12" Foreground="Gray"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <Button x:Name="LaunchButton" Grid.Row="2" Content="Запустити"
+                Click="OnLaunch" HorizontalAlignment="Center" Margin="12" IsEnabled="False"/>
+    </Grid>
+</Page>
