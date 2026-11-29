@@ -1,0 +1,7 @@
+﻿Win32ArmRunner 1.1.4.0
+
+- Verified ADD EAX, imm32 (0x05) consumes exactly four immediate bytes and updates flags/result.
+- Hardened x86 Group FF /6 handling for FS: PUSH DWORD PTR FS:[disp32] (64 FF 35 disp32).
+- FS push path applies the segment base exactly once and decrements ESP exactly 4 bytes.
+- Added diagnostic [FS] PUSH logging with source offset, value, and resulting ESP.
+- Version bumped to 1.1.4.0.
