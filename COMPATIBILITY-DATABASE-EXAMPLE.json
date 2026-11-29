@@ -1,0 +1,20 @@
+{
+  "programs": {
+    "test_x86.exe": {
+      "apis": {
+        "USER32.dll!GetDoubleClickTime": {
+          "args": 0,
+          "return": 500,
+          "stdcall": true,
+          "safe": true
+        },
+        "KERNEL32.dll!GetConsoleCP": {
+          "args": 0,
+          "return": 65001,
+          "stdcall": true,
+          "safe": true
+        }
+      }
+    }
+  }
+}

@@ -1,20 +1,23 @@
-Win32ArmRunner build configuration
+﻿Win32ArmRunner consolidated 1.0.8.0 — pure managed C# ARM32 UWP
 
-- Visual Studio 2017 / v141
-- Windows SDK target: 10.0.19041.0
+Project configuration
+- Visual Studio 2017 15.9 / C# UWP
+- Platform: ARM (32-bit), not ARM64
+- Target SDK: 10.0.19041.0
 - Minimum Windows version: 10.0.10240.0
-- ARM32 configuration
 - UseDotNetNativeToolchain=false
-- Package Publisher: CN=RetroTube (matches RetroTube_TemporaryKey.pfx)
-- AppxPackageSigningEnabled remains false so the package can be signed separately with the existing PFX.
+- NuGet PackageReference: Microsoft.NETCore.UniversalWindowsPlatform 6.2.10
+- Publisher: CN=RetroTube
+- Package/assembly: 1.0.8.0 (consolidated replacement)
 
-Fixes included:
-- Removed accidental trailing text from Win32ArmRunner.csproj.
-- Fixed UTF-16 PE path opening in X86EmuCore.cpp.
-- Normalized import function names to uppercase.
-- Added x86 FF /2 CALL r/m32 and /4 JMP r/m32 support for IAT thunks.
-- Added LEA, 81/83 ADD/SUB/CMP immediate groups, and LEAVE.
-- Corrected signed conditional-branch flag tests (SF vs OF).
-- Replaced ContentDialog.CloseButtonText with PrimaryButtonText.
-- Stops the emulator when the emulator view closes/navigates away.
-- Fixed virtual heap initialization and separated heap from stack address ranges.
+No C++/CX project, X86EmuCore.dll in-process server, or Microsoft.VCLibs runtime dependency is used by the app.
+
+Build:
+  msbuild Win32ArmRunner.sln /t:Restore /p:Configuration=Release /p:Platform=ARM
+  msbuild Win32ArmRunner.sln /t:Rebuild /p:Configuration=Release /p:Platform=ARM
+
+Then create and sign the ARM APPX using the certificate whose subject matches CN=RetroTube.
+
+See README-UA.txt and CHANGELOG-1.0.8.0.txt for the consolidated CPU subset, guest window/GDI model, online services, test program, and limitations.
+
+This archive is source-only, not a prebuilt or signed APPX. No actual VS2017 ARM32 build or Surface RT test has been performed in this environment.
