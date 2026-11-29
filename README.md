@@ -1,4 +1,5 @@
-<img width="620" height="300" alt="SplashScreen" src="https://github.com/user-attachments/assets/3a12d7e5-b72d-462d-8994-c44b217f3742" />
+<img width="620" height="300" alt="SplashScreen" src="https://github.com/user-attachments/assets/1335d65f-4d4a-4d9f-b1f3-b639975fb064" />
+
 
 # Win32ArmRunner
 
