@@ -1,4 +1,5 @@
 <img width="620" height="300" alt="SplashScreen" src="https://github.com/user-attachments/assets/3a12d7e5-b72d-462d-8994-c44b217f3742" />
+
 # Win32ArmRunner
 
 Експериментальний UWP-контейнер та транслятор інструкцій **x86 (32-bit) → ARM32** для планшетів **Microsoft Surface RT** (NVIDIA Tegra 3, Windows 10 Build 15035, SDK `10.0.10240.0`).
