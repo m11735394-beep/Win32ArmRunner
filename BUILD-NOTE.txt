@@ -1,0 +1,20 @@
+Win32ArmRunner build configuration
+
+- Visual Studio 2017 / v141
+- Windows SDK target: 10.0.19041.0
+- Minimum Windows version: 10.0.10240.0
+- ARM32 configuration
+- UseDotNetNativeToolchain=false
+- Package Publisher: CN=RetroTube (matches RetroTube_TemporaryKey.pfx)
+- AppxPackageSigningEnabled remains false so the package can be signed separately with the existing PFX.
+
+Fixes included:
+- Removed accidental trailing text from Win32ArmRunner.csproj.
+- Fixed UTF-16 PE path opening in X86EmuCore.cpp.
+- Normalized import function names to uppercase.
+- Added x86 FF /2 CALL r/m32 and /4 JMP r/m32 support for IAT thunks.
+- Added LEA, 81/83 ADD/SUB/CMP immediate groups, and LEAVE.
+- Corrected signed conditional-branch flag tests (SF vs OF).
+- Replaced ContentDialog.CloseButtonText with PrimaryButtonText.
+- Stops the emulator when the emulator view closes/navigates away.
+- Fixed virtual heap initialization and separated heap from stack address ranges.
