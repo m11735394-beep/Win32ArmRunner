@@ -1,0 +1,23 @@
+﻿Win32ArmRunner consolidated 1.0.8.0 — pure managed C# ARM32 UWP
+
+Project configuration
+- Visual Studio 2017 15.9 / C# UWP
+- Platform: ARM (32-bit), not ARM64
+- Target SDK: 10.0.19041.0
+- Minimum Windows version: 10.0.10240.0
+- UseDotNetNativeToolchain=false
+- NuGet PackageReference: Microsoft.NETCore.UniversalWindowsPlatform 6.2.10
+- Publisher: CN=RetroTube
+- Package/assembly: 1.0.8.0 (consolidated replacement)
+
+No C++/CX project, X86EmuCore.dll in-process server, or Microsoft.VCLibs runtime dependency is used by the app.
+
+Build:
+  msbuild Win32ArmRunner.sln /t:Restore /p:Configuration=Release /p:Platform=ARM
+  msbuild Win32ArmRunner.sln /t:Rebuild /p:Configuration=Release /p:Platform=ARM
+
+Then create and sign the ARM APPX using the certificate whose subject matches CN=RetroTube.
+
+See README-UA.txt and CHANGELOG-1.0.8.0.txt for the consolidated CPU subset, guest window/GDI model, online services, test program, and limitations.
+
+This archive is source-only, not a prebuilt or signed APPX. No actual VS2017 ARM32 build or Surface RT test has been performed in this environment.

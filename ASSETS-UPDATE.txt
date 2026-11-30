@@ -1,0 +1,9 @@
+﻿Win32ArmRunner consolidated 1.0.8.0 — asset inventory
+
+The improved, tightly cropped Win32ArmRunner artwork is retained:
+- Win32ArmRunner/Assets/StoreLogo.png (50x50)
+- Win32ArmRunner/Assets/Square44x44Logo.png (44x44)
+- Win32ArmRunner/Assets/Square150x150Logo.png (150x150)
+- Win32ArmRunner/Assets/SplashScreen.png (620x300)
+
+No asset files were modified during the consolidated core update.

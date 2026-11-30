@@ -1,0 +1,30 @@
+﻿Win32ArmRunner 1.0.5.0
+
+- Added OR (/1), AND (/4), and XOR (/6) to immediate ALU groups 0x81 and 0x83.
+- Logical immediate operations update CF=0, OF=0, ZF and SF through SetLogicFlags, then write the result to r/m32.
+- CMP (/7) still updates flags only and does not write the destination.
+- Updated opcode trace mnemonics for all supported 0x81/0x83 sub-operations.
+- Converted X86Machine and X86EmuSession diagnostic/error messages to English and saved both source files as UTF-8 with BOM.
+- Updated package, assembly, and file version to 1.0.5.0.
+
+Validation notes:
+- XML parsing, source-level opcode checks, and ZIP integrity checks were run.
+- An actual VS2017 ARM32 MSBuild and Surface RT runtime test must still be performed on the target development setup.
+
+--- Previous release notes (1.0.4.0) ---
+
+Win32ArmRunner 1.0.4.0
+
+- Added buffered Win32 API diagnostic events in HleDispatcher thunk invocation path.
+- Added explicit [UNKNOWN API] records and a named stop reason for unsupported imported functions.
+- Added a fixed-size ring buffer of the last 50 guest EIP/opcode records.
+- Added opt-in "CPU Trace: Last 50" display; the trace is automatically displayed after guest stop.
+- Added a diagnostics pane to EmulatorWindow with 75-ms DispatcherTimer batching.
+- Added clipboard export using DataPackage and Clipboard.SetContent.
+- Capped API/session history at 450 entries so the combined display remains bounded.
+- Added stop reason and executed instruction count to the session log.
+- Updated package and assembly version to 1.0.4.0.
+
+Notes:
+- CPU trace currently reports opcode-level mnemonics and opcode bytes, not full operand-aware disassembly.
+- No actual MSBuild/ARM compilation was run in this environment; run the supplied VS2017 ARM build commands on the development PC.

@@ -1,0 +1,7 @@
+﻿Win32ArmRunner 1.1.2.0
+
+- Verified accumulator-immediate opcodes: 0x04/0x05, 0x0C/0x0D, 0x24/0x25, 0x2C/0x2D, 0x34/0x35, 0x3C/0x3D, 0xA8/0xA9.
+- Added safe handling for indirect CALL r/m32 when the guest target is 0x00000000.
+- Removed duplicate SetSubFlags8 method.
+- Replaced three Thread.Yield calls with Task.Delay(16).Wait.
+- Package and assembly version: 1.1.2.0.

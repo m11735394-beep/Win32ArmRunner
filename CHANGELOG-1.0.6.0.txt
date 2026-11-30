@@ -1,0 +1,23 @@
+Win32ArmRunner 1.0.6.0
+
+- Added a managed KERNEL32/CRT bootstrap subset for time, process/thread identity, performance counters and system information.
+- Added GetProcessHeap, HeapAlloc, HeapReAlloc, HeapFree, HeapSize, HeapCreate and HeapDestroy.
+- Added reusable guest heap blocks, HEAP_ZERO_MEMORY, HEAP_REALLOC_IN_PLACE_ONLY and allocation-size reporting.
+- Added 64-KB-aligned guest VirtualAlloc and VirtualFree handling.
+- Added GetVersion/GetVersionExA/W, GetModuleHandleA/W, GetProcAddress, GetCommandLineA/W, GetStartupInfoA/W and GetModuleFileNameA/W.
+- Added dynamic HLE thunk creation for GetProcAddress results when the requested API is supported by HLE Resolve.
+- Added single-guest-thread TLS APIs and simplified guest CRITICAL_SECTION APIs.
+- Added EncodePointer/DecodePointer, GetLastError/SetLastError, GetSystemTime/GetLocalTime, GetSystemInfo/GetNativeSystemInfo, code-page/LCID helpers, IsDebuggerPresent and SetUnhandledExceptionFilter.
+- Added guest module metadata (main image base and executable filename) for module/command-line APIs.
+- Updated package, assembly and file version to 1.0.6.0.
+
+Limitations:
+- TLS/critical-section support is single guest thread only; no guest thread scheduler or blocking synchronization.
+- HeapCreate currently maps to the shared guest heap; independent heap arenas are not implemented.
+- GetProcAddress supports HLE-known named functions only; ordinal export resolution and real DLL loading are not implemented.
+- GetVersionEx/SystemInfo return compatibility-profile values, not native hardware/system query results.
+- This remains a limited x86 interpreter/HLE prototype, not a general Win32 compatibility layer.
+
+Validation:
+- Run source/XML consistency and archive integrity checks.
+- Actual VS2017 ARM32 MSBuild and Surface RT Build 15035 runtime test are still required on target hardware.

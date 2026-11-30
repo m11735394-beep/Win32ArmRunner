@@ -1,0 +1,26 @@
+﻿Win32ArmRunner 1.0.8.0 — consolidated pure C# core notes
+
+Core layout
+- PeImage.cs: validates MZ/PE32/I386, maps section data, reads named imports and rejects PE32+ / non-x86 guests.
+- X86Memory.cs: 32-bit guest virtual address regions with sparse 64-KB pages, bounds checking and reusable heap blocks. Guest pointers/handles are numeric guest addresses, never host pointers.
+- X86Machine.cs: interpreter for a selected subset of 32-bit x86. Unsupported instructions stop with EIP/opcode diagnostics instead of being skipped.
+- HleDispatcher.cs: named-import resolver and managed HLE implementations. Kernel32, User32 and GDI32 imports are checked against their expected module families.
+- VirtualWindowManager.cs: guest-only HWNDs, WNDCLASS/WNDCLASSEX A/W, window/control records, basic BUTTON/STATIC/EDIT rendering, bounded MSG queue, message dispatch and scheduled guest WndProc callbacks.
+- VirtualGdi.cs: 640x480 BGRA software frame, basic rectangles/fills/text and limited SRCCOPY BitBlt; built-in font is a small 5x7 ASCII bitmap font.
+- X86EmuSession.cs: maps PE/heap/stack/thunks, runs batches on a worker task, raises frames/log/events, and stops cleanly when the session window closes.
+- CompatibilityDatabase.cs: HTTPS program-scoped compatibility data, max 1 MB. Rules are exact DLL!Function name matches, argument count and stdcall metadata; only safe=true rules are used.
+- ProgramCatalogService.cs: HTTPS catalog and .exe download bounded to 64 MB, exact SHA-256 match required before saving.
+- GitHubReportService.cs: optional upload through GitHub Contents API. Token is runtime input only; it is not saved in the project configuration.
+
+Instruction subset includes common 32-bit integer code paths: MOV/LEA, PUSH/POP, CALL/RET/JMP, short/near Jcc, LOOP-family, ADD/ADC/SUB/SBB/CMP, OR/AND/XOR/TEST, NOT/NEG, INC/DEC, MUL/IMUL/DIV/IDIV forms, XCHG, Group 2 shifts/rotates, MOVS/STOS/CMPS/SCAS strings with F2/F3, MOVZX/MOVSX, CDQ, SETcc, CMOVcc, CPUID/RDTSC compatibility profile, ENTER/LEAVE and basic flags. This is not exhaustive x86: no complete 16-bit/address-size support, FPU, MMX, SSE/AVX, privileged or far-control instructions, or a complete decoder.
+
+Virtual USER32/GDI32 model includes a useful first GUI path but not full Windows semantics. The MSG queue and WndProc callbacks are simplified; the virtual GetMessage path yields a WM_NULL on idle rather than implementing full blocking behavior. EDIT painting exists but is not a complete native text-entry control. Timers, TLS and critical sections are single guest thread models.
+
+Unknown APIs stop execution by default. Safe-unknown mode can only use explicit compat.json rules tied to the executable basename and exact DLL/function name. Do not mark an API safe merely to suppress a stop: incorrect return values or stack cleanup can corrupt guest execution.
+
+Online notes:
+- compat.json is HTTPS only and limited to 1 MB. Example: COMPATIBILITY-DATABASE-EXAMPLE.json.
+- Program catalog is HTTPS only. Example: PROGRAM-CATALOG-EXAMPLE.json. SHA-256 matching only ensures content matches the supplied catalog digest; it is not a code-signing certificate or proof that the catalog is trustworthy.
+- GitHub upload requires a user-supplied token with repository Contents write permission. Check logs before upload for filenames and other diagnostic details.
+
+For a no-CRT GUI smoke test, see examples/TestWindow.c and examples/BUILD-TEST-X86.cmd.
