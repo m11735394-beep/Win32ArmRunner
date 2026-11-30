@@ -9,6 +9,8 @@ using Windows.UI.Core;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media;
+using Windows.UI.Xaml.Media.Animation;
 using Win32ArmRunner.Core;
 
 namespace Win32ArmRunner
@@ -18,22 +20,92 @@ namespace Win32ArmRunner
         public ObservableCollection<ProgramItem> Programs { get; private set; }
         private List<ProgramCatalogEntry> _catalogEntries = new List<ProgramCatalogEntry>();
         private const ulong MaxExeFileSizeBytes = 128UL * 1024UL * 1024UL;
+        private string _performanceProfile = "retro";
 
         public MainPage()
         {
             InitializeComponent();
             Programs = new ObservableCollection<ProgramItem>();
             ProgramList.ItemsSource = Programs;
-            ProgramList.SelectionChanged += (s, e) =>
+            ApplyPerformanceProfile("retro");
+            Loaded += OnPageLoaded;
+        }
+
+        private void OnPageLoaded(object sender, RoutedEventArgs e)
+        {
+            var transform = new CompositeTransform { TranslateY = 18 };
+            EntranceCard.RenderTransform = transform;
+            EntranceCard.Visibility = Visibility.Visible;
+
+            var storyboard = new Storyboard();
+            var opacity = new DoubleAnimation { From = 0, To = 1, Duration = TimeSpan.FromMilliseconds(280) };
+            var y = new DoubleAnimation { From = 18, To = 0, Duration = TimeSpan.FromMilliseconds(360) };
+            Storyboard.SetTarget(opacity, EntranceCard);
+            Storyboard.SetTargetProperty(opacity, "Opacity");
+            Storyboard.SetTarget(y, EntranceCard);
+            Storyboard.SetTargetProperty(y, "(UIElement.RenderTransform).(CompositeTransform.TranslateY)");
+            storyboard.Children.Add(opacity);
+            storyboard.Children.Add(y);
+            storyboard.Begin();
+        }
+
+        private void OnLibraryTab(object sender, RoutedEventArgs e)
+        {
+            LibraryPanel.Visibility = Visibility.Visible;
+            SettingsPanel.Visibility = Visibility.Collapsed;
+        }
+
+        private void OnSettingsTab(object sender, RoutedEventArgs e)
+        {
+            LibraryPanel.Visibility = Visibility.Collapsed;
+            SettingsPanel.Visibility = Visibility.Visible;
+        }
+
+        private void OnPerformanceProfile(object sender, RoutedEventArgs e)
+        {
+            var button = sender as Button;
+            string profile = button == null ? "retro" : button.Tag as string;
+            ApplyPerformanceProfile(profile);
+        }
+
+        private void ApplyPerformanceProfile(string profile)
+        {
+            _performanceProfile = string.IsNullOrWhiteSpace(profile) ? "retro" : profile;
+
+            if (_performanceProfile == "office")
             {
-                ProgramItem selected = ProgramList.SelectedItem as ProgramItem;
-                LaunchButton.IsEnabled = selected != null && selected.IsUsable;
-            };
+                MemoryLimit.Value = 32;
+                SpeedLimit.Value = 300;
+                ProfileStatusText.Text = "Профіль: Офіс / Утиліти • економія";
+            }
+            else if (_performanceProfile == "debug")
+            {
+                MemoryLimit.Value = 64;
+                SpeedLimit.Value = 500;
+                SafeUnknownApiToggle.IsChecked = true;
+                ProfileStatusText.Text = "Профіль: Налагодження • повний лог";
+            }
+            else
+            {
+                MemoryLimit.Value = 64;
+                SpeedLimit.Value = 5000;
+                SafeUnknownApiToggle.IsChecked = false;
+                ProfileStatusText.Text = "Профіль: Ретро-ігри 2D • 60 FPS target";
+            }
+        }
+
+        private void OnProgramSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            ProgramItem selected = ProgramList.SelectedItem as ProgramItem;
+            if (selected != null)
+            {
+                PeInfoText.Text = selected.Info;
+            }
+            LibraryCountText.Text = Programs.Count.ToString() + (Programs.Count == 1 ? " програма" : " програм");
         }
 
         private async void OnPickExe(object sender, RoutedEventArgs e)
         {
-            LaunchButton.IsEnabled = false;
             try
             {
                 var picker = new FileOpenPicker();
@@ -52,12 +124,13 @@ namespace Win32ArmRunner
                 var buffer = await FileIO.ReadBufferAsync(local);
                 if (buffer.Length == 0 || buffer.Length > MaxExeFileSizeBytes)
                     throw new InvalidOperationException("Розмір файлу після копіювання некоректний.");
+
                 AddProgram(local.Path, file.Name, buffer.ToArray());
+                OnLibraryTab(null, null);
             }
             catch (Exception ex)
             {
                 PeInfoText.Text = "Помилка вибору EXE: " + ex.GetType().Name + ": " + ex.Message;
-                LaunchButton.IsEnabled = false;
             }
         }
 
@@ -96,6 +169,7 @@ namespace Win32ArmRunner
                 var buffer = await FileIO.ReadBufferAsync(file);
                 AddProgram(file.Path, entry.Name, buffer.ToArray());
                 OnlineStatusText.Text = "Перевірений файл додано: " + file.Name;
+                OnLibraryTab(null, null);
             }
             catch (Exception ex)
             {
@@ -113,33 +187,49 @@ namespace Win32ArmRunner
                 Architecture = report.IsPe32X86
                     ? "PE32 x86 | Imports: " + report.ImportCount
                     : "Не PE32 x86 — запуск заблоковано",
-                IsUsable = report.IsPe32X86
+                IsUsable = report.IsPe32X86,
+                Info =
+                    "Файл: " + displayName + " (" + (bytes.Length / 1024) + " КБ)\n" +
+                    "Валідний PE32 x86: " + report.IsValid + "\n" +
+                    "Повідомлення: " + report.Message + "\n" +
+                    "EntryPoint: 0x" + report.EntryPointRva.ToString("X8") +
+                    " | ImageBase: 0x" + report.ImageBase.ToString("X8") + "\n" +
+                    "Імпортів: " + report.ImportCount + " | Розмір образу: " + report.SizeOfImage + " байт"
             };
             Programs.Add(item);
             ProgramList.SelectedItem = item;
-            PeInfoText.Text =
-                "Файл: " + displayName + " (" + (bytes.Length / 1024) + " КБ)\n" +
-                "Валідний PE32 x86: " + report.IsValid + "\n" +
-                "Повідомлення: " + report.Message + "\n" +
-                "EntryPoint: 0x" + report.EntryPointRva.ToString("X8") +
-                " | ImageBase: 0x" + report.ImageBase.ToString("X8") + "\n" +
-                "Імпортів: " + report.ImportCount + " | Розмір образу: " + report.SizeOfImage + " байт";
-            LaunchButton.IsEnabled = report.IsPe32X86;
+            PeInfoText.Text = item.Info;
+            LibraryCountText.Text = Programs.Count.ToString() + (Programs.Count == 1 ? " програма" : " програм");
+        }
+
+        private async void OnLaunchFromCard(object sender, RoutedEventArgs e)
+        {
+            var button = sender as Button;
+            var item = button == null ? null : button.DataContext as ProgramItem;
+            if (item != null)
+                await LaunchProgramAsync(item);
         }
 
         private async void OnLaunch(object sender, RoutedEventArgs e)
         {
             ProgramItem item = ProgramList.SelectedItem as ProgramItem;
+            if (item != null)
+                await LaunchProgramAsync(item);
+        }
+
+        private async System.Threading.Tasks.Task LaunchProgramAsync(ProgramItem item)
+        {
             if (item == null || !item.IsUsable) return;
 
-            LaunchButton.IsEnabled = false;
             try
             {
-                bool safeUnknown = SafeUnknownApiToggle.IsChecked.HasValue && SafeUnknownApiToggle.IsChecked.Value;
+                bool safeUnknown = SafeUnknownApiToggle.IsChecked.HasValue &&
+                                   SafeUnknownApiToggle.IsChecked.Value;
                 CompatibilityProfile profile = new CompatibilityProfile
                 {
                     ProgramName = System.IO.Path.GetFileName(item.FilePath)
                 };
+
                 if (safeUnknown && !string.IsNullOrWhiteSpace(CompatUrlBox.Text))
                 {
                     try
@@ -153,7 +243,10 @@ namespace Win32ArmRunner
                     {
                         OnlineStatusText.Text = "Compat database недоступна: " + ex.Message +
                             ". Невідомі API залишаться блокувальними.";
-                        profile = new CompatibilityProfile { ProgramName = System.IO.Path.GetFileName(item.FilePath) };
+                        profile = new CompatibilityProfile
+                        {
+                            ProgramName = System.IO.Path.GetFileName(item.FilePath)
+                        };
                     }
                 }
 
@@ -165,7 +258,10 @@ namespace Win32ArmRunner
                     SafeUnknownApiMode = safeUnknown,
                     CompatibilityProfile = profile,
                     GitHubRepository = GitHubRepositoryBox.Text.Trim(),
-                    GitHubToken = GitHubTokenBox.Password
+                    GitHubToken = GitHubTokenBox.Password,
+                    PerformanceProfile = _performanceProfile,
+                    TargetFps = _performanceProfile == "retro" ? 60 : 30,
+                    CpuTraceEnabled = _performanceProfile == "debug"
                 };
 
                 CoreApplicationView newView = CoreApplication.CreateNewView();
@@ -183,7 +279,6 @@ namespace Win32ArmRunner
             catch (Exception ex)
             {
                 PeInfoText.Text = "Помилка запуску: " + ex.GetType().Name + ": " + ex.Message;
-                LaunchButton.IsEnabled = true;
             }
         }
     }
@@ -194,6 +289,7 @@ namespace Win32ArmRunner
         public string Title { get; set; }
         public string Architecture { get; set; }
         public bool IsUsable { get; set; }
+        public string Info { get; set; }
     }
 
     public class LaunchParameters
@@ -205,5 +301,8 @@ namespace Win32ArmRunner
         public CompatibilityProfile CompatibilityProfile { get; set; }
         public string GitHubRepository { get; set; }
         public string GitHubToken { get; set; }
+        public string PerformanceProfile { get; set; }
+        public int TargetFps { get; set; }
+        public bool CpuTraceEnabled { get; set; }
     }
 }
