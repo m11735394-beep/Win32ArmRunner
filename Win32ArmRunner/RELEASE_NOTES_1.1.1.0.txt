@@ -1,7 +1,0 @@
-﻿Win32ArmRunner 1.1.1.0
-
-CRT finalization update for the managed x86 emulator.
-
-Added HLE support for Interlocked* atomics, Fls* aliases, code-page and string conversion APIs, locale helpers, process exception/filter APIs, and a safe virtual file-handle layer for CreateFile/ReadFile/WriteFile/CloseHandle/SetFilePointer/GetFileSize.
-
-No C++/CX or VCLibs dependency is reintroduced.
