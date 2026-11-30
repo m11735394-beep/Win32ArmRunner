@@ -1,10 +1,11 @@
 ﻿using System;
-using System.IO;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.UI.Core;
+using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media.Animation;
 using Windows.UI.Xaml.Media.Imaging;
 using Windows.UI.Xaml.Navigation;
 using Win32ArmRunner.Core;
@@ -21,8 +22,20 @@ namespace Win32ArmRunner
         private int _lastLogVersion = -1;
         private int _lastTraceVersion = -1;
         private bool _lastRunningState;
+        private bool _overlayVisible;
+        private bool _logVisible;
 
-        public EmulatorWindow() { this.InitializeComponent(); }
+        public EmulatorWindow()
+        {
+            InitializeComponent();
+            try
+            {
+                ApplicationView.GetForCurrentView().TryEnterFullScreenMode();
+            }
+            catch
+            {
+            }
+        }
 
         protected override async void OnNavigatedTo(NavigationEventArgs e)
         {
@@ -33,12 +46,21 @@ namespace Win32ArmRunner
                 StatusText.Text = "Помилка: параметри запуску відсутні.";
                 return;
             }
+
             _launchParameters = p;
+            CpuTraceToggle.IsChecked = p.CpuTraceEnabled;
+            ProfileText.Text = "x86 32-bit → ARMv7 Tegra 3  •  " +
+                               (string.IsNullOrWhiteSpace(p.PerformanceProfile) ? "retro" : p.PerformanceProfile) +
+                               "  •  target " + p.TargetFps + " FPS";
 
             try
             {
-                _session = new X86EmuSession(p.FilePath, p.MemoryLimitMb, p.InstructionsPerSecond,
-                    p.CompatibilityProfile, p.SafeUnknownApiMode);
+                _session = new X86EmuSession(
+                    p.FilePath,
+                    p.MemoryLimitMb,
+                    p.InstructionsPerSecond,
+                    p.CompatibilityProfile,
+                    p.SafeUnknownApiMode);
 
                 _screenWidth = _session.ScreenWidth;
                 _screenHeight = _session.ScreenHeight;
@@ -53,9 +75,6 @@ namespace Win32ArmRunner
                 Window.Current.CoreWindow.KeyDown += OnKeyDown;
                 Window.Current.CoreWindow.KeyUp += OnKeyUp;
                 Window.Current.CoreWindow.Closed += OnCoreWindowClosed;
-                Screen.PointerPressed += OnPointerPressed;
-                Screen.PointerReleased += OnPointerReleased;
-                Screen.PointerMoved += OnPointerMoved;
 
                 _logTimer = new DispatcherTimer();
                 _logTimer.Interval = TimeSpan.FromMilliseconds(75);
@@ -63,12 +82,14 @@ namespace Win32ArmRunner
                 _logTimer.Start();
 
                 StatusText.Text = "Емулятор запущено";
+                SetCpuState(true);
                 RefreshDiagnosticLog(true);
                 await _session.StartAsync();
             }
             catch (Exception ex)
             {
                 StatusText.Text = "Помилка: " + ex.Message;
+                SetCpuState(false);
                 RefreshDiagnosticLog(true);
             }
         }
@@ -108,13 +129,6 @@ namespace Win32ArmRunner
             coreWindow.KeyDown -= OnKeyDown;
             coreWindow.KeyUp -= OnKeyUp;
             coreWindow.Closed -= OnCoreWindowClosed;
-
-            if (Screen != null)
-            {
-                Screen.PointerPressed -= OnPointerPressed;
-                Screen.PointerReleased -= OnPointerReleased;
-                Screen.PointerMoved -= OnPointerMoved;
-            }
         }
 
         private async void OnFrameReady(object sender, FrameEventArgs args)
@@ -124,6 +138,7 @@ namespace Win32ArmRunner
                 if (_bitmap == null || args.PixelData == null ||
                     args.Width != _screenWidth || args.Height != _screenHeight ||
                     args.PixelData.Length != _screenWidth * _screenHeight * 4) return;
+
                 using (var stream = _bitmap.PixelBuffer.AsStream())
                 {
                     stream.Position = 0;
@@ -153,6 +168,7 @@ namespace Win32ArmRunner
             {
                 StatusText.Text = "Програму завершено. Exit code: " + args.ExitCode +
                     " | " + args.StopReason;
+                SetCpuState(false);
                 RefreshDiagnosticLog(true);
             });
         }
@@ -162,13 +178,22 @@ namespace Win32ArmRunner
             await Dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
             {
                 StatusText.Text = "Помилка: " + args.Message;
+                SetCpuState(false);
                 RefreshDiagnosticLog(true);
             });
+        }
+
+        private void SetCpuState(bool running)
+        {
+            CpuStatusText.Text = running ? "RUNNING" : "IDLE";
+            CpuStatusDot.Fill = new Windows.UI.Xaml.Media.SolidColorBrush(
+                running ? Windows.UI.Colors.LimeGreen : Windows.UI.Colors.DodgerBlue);
         }
 
         private void OnLogTimerTick(object sender, object e)
         {
             RefreshDiagnosticLog(false);
+            SetCpuState(_session != null && _session.IsRunning);
         }
 
         private void OnLogOptionsChanged(object sender, RoutedEventArgs e)
@@ -181,12 +206,14 @@ namespace Win32ArmRunner
         {
             if (_session == null) return;
 
-            bool traceEnabled = CpuTraceToggle.IsChecked.HasValue && CpuTraceToggle.IsChecked.Value;
+            bool traceEnabled = CpuTraceToggle.IsChecked.HasValue &&
+                                CpuTraceToggle.IsChecked.Value;
             bool isRunning = _session.IsRunning;
             int logVersion = _session.DiagnosticVersion;
             int traceVersion = (traceEnabled || !isRunning) ? _session.TraceVersion : 0;
 
-            if (!force && logVersion == _lastLogVersion && traceVersion == _lastTraceVersion &&
+            if (!force && logVersion == _lastLogVersion &&
+                traceVersion == _lastTraceVersion &&
                 isRunning == _lastRunningState) return;
 
             LogText.Text = _session.GetDiagnosticText(traceEnabled);
@@ -212,6 +239,7 @@ namespace Win32ArmRunner
                 StatusText.Text = "Немає журналу активної сесії.";
                 return;
             }
+
             if (string.IsNullOrWhiteSpace(_launchParameters.GitHubRepository) ||
                 string.IsNullOrWhiteSpace(_launchParameters.GitHubToken))
             {
@@ -223,7 +251,8 @@ namespace Win32ArmRunner
             {
                 StatusText.Text = "Надсилання журналу до GitHub...";
                 string log = _session.GetDiagnosticText(true);
-                string fileName = "Win32ArmRunner-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + ".log";
+                string fileName = "Win32ArmRunner-" +
+                                  DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + ".log";
                 string url = await GitHubReportService.UploadLogAsync(
                     _launchParameters.GitHubRepository,
                     _launchParameters.GitHubToken,
@@ -237,17 +266,142 @@ namespace Win32ArmRunner
             }
         }
 
+        private void OnOverlayToggle(object sender, RoutedEventArgs e)
+        {
+            _overlayVisible = !_overlayVisible;
+            GameOverlay.Visibility = _overlayVisible ? Visibility.Visible : Visibility.Collapsed;
+            if (_overlayVisible)
+            {
+                var transform = new CompositeTransform { TranslateX = 330 };
+                GameOverlay.RenderTransform = transform;
+                var storyboard = new Storyboard();
+                var slide = new DoubleAnimation
+                {
+                    From = 330,
+                    To = 0,
+                    Duration = TimeSpan.FromMilliseconds(220)
+                };
+                Storyboard.SetTarget(slide, GameOverlay);
+                Storyboard.SetTargetProperty(slide,
+                    "(UIElement.RenderTransform).(CompositeTransform.TranslateX)");
+                storyboard.Children.Add(slide);
+                storyboard.Begin();
+            }
+        }
+
+        private void OnLogToggle(object sender, RoutedEventArgs e)
+        {
+            _logVisible = !_logVisible;
+            LogPanel.Visibility = _logVisible ? Visibility.Visible : Visibility.Collapsed;
+            if (_logVisible) RefreshDiagnosticLog(true);
+        }
+
+        private void OnOverlayLog(object sender, RoutedEventArgs e)
+        {
+            _logVisible = true;
+            LogPanel.Visibility = Visibility.Visible;
+            RefreshDiagnosticLog(true);
+        }
+
+        private void OnRestart(object sender, RoutedEventArgs e)
+        {
+            if (_launchParameters == null) return;
+            _session?.Stop();
+            StatusText.Text = "Перезапуск...";
+            SetCpuState(true);
+            try
+            {
+                _session = new X86EmuSession(
+                    _launchParameters.FilePath,
+                    _launchParameters.MemoryLimitMb,
+                    _launchParameters.InstructionsPerSecond,
+                    _launchParameters.CompatibilityProfile,
+                    _launchParameters.SafeUnknownApiMode);
+
+                _screenWidth = _session.ScreenWidth;
+                _screenHeight = _session.ScreenHeight;
+                _bitmap = new WriteableBitmap(_screenWidth, _screenHeight);
+                Screen.Source = _bitmap;
+
+                _session.FrameReady += OnFrameReady;
+                _session.MessageBoxRequested += OnMessageBox;
+                _session.SessionEnded += OnSessionEnded;
+                _session.ErrorRaised += OnErrorRaised;
+                RefreshDiagnosticLog(true);
+                var ignored = _session.StartAsync();
+            }
+            catch (Exception ex)
+            {
+                StatusText.Text = "Помилка перезапуску: " + ex.Message;
+                SetCpuState(false);
+            }
+        }
+
+        private void SendVirtualKey(uint key)
+        {
+            _session?.KeyDown(key, true);
+            _session?.KeyDown(key, false);
+        }
+
+        private void OnVirtualButton(object sender, RoutedEventArgs e)
+        {
+            var button = sender as Button;
+            string tag = button == null ? string.Empty : button.Tag as string;
+
+            switch (tag)
+            {
+                case "Enter":
+                    SendVirtualKey(13);
+                    break;
+                case "Space":
+                    SendVirtualKey(32);
+                    break;
+                case "Escape":
+                    SendVirtualKey(27);
+                    break;
+                case "Up":
+                    SendVirtualKey(38);
+                    break;
+                case "Down":
+                    SendVirtualKey(40);
+                    break;
+                case "Left":
+                    SendVirtualKey(37);
+                    break;
+                case "Right":
+                    SendVirtualKey(39);
+                    break;
+                case "RightClick":
+                    SendVirtualMouseRightClick();
+                    break;
+            }
+        }
+
+        private void SendVirtualMouseRightClick()
+        {
+            if (_session == null) return;
+            int x = _screenWidth / 2;
+            int y = _screenHeight / 2;
+            _session.MouseEvent(x, y, 0, 0);
+            _session.MouseEvent(x, y, 1, 1);
+        }
+
         private void OnKeyDown(CoreWindow sender, KeyEventArgs args)
-            => _session?.KeyDown((uint)args.VirtualKey, true);
+        {
+            _session?.KeyDown((uint)args.VirtualKey, true);
+        }
 
         private void OnKeyUp(CoreWindow sender, KeyEventArgs args)
-            => _session?.KeyDown((uint)args.VirtualKey, false);
+        {
+            _session?.KeyDown((uint)args.VirtualKey, false);
+        }
 
         private void ToVirtual(double px, double py, out int x, out int y)
         {
             x = 0;
             y = 0;
             if (_bitmap == null || Screen.ActualWidth <= 0 || Screen.ActualHeight <= 0) return;
+
             x = (int)(px / Screen.ActualWidth * _screenWidth);
             y = (int)(py / Screen.ActualHeight * _screenHeight);
             if (x < 0) x = 0;
