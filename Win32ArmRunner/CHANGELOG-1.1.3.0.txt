@@ -1,8 +1,0 @@
-﻿Win32ArmRunner 1.1.3.0
-
-- Verified 0x05 ADD EAX, imm32 executes EAX = EAX + immediate and updates flags.
-- Verified EncodePointer/DecodePointer import mappings use 1 stdcall argument (4 bytes).
-- Added HLE stack diagnostics after API returns.
-- Added detailed RET null-return diagnostics: ESP, next 8 stack dwords, last HLE API, return address, arg bytes, stdcall flag.
-- A null indirect CALL remains non-fatal and is logged as a warning, but a null RET now stops with a full stack report because continuing at EIP=0 would hide stack corruption.
-- Package/Assembly version: 1.1.3.0.

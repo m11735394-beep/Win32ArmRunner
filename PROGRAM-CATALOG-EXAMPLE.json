@@ -1,8 +1,0 @@
-[
-  {
-    "name": "test_x86.exe",
-    "url": "https://example.org/win32armrunner/test_x86.exe",
-    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-    "description": "Minimal Win32 GUI self-test; replace URL and SHA-256 with your hosted file."
-  }
-]
