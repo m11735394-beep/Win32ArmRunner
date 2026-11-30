@@ -1,0 +1,15 @@
+﻿Regression target
+
+Bytes:
+64 FF 35 00 00 00 00
+
+Expected semantics with FS base 0x7FFDF000 and TEB+0 = 0xFFFFFFFF:
+1. Prefix 0x64 selects FS.
+2. Opcode FF /6 with ModR/M 35 decodes disp32 = 0.
+3. Guest memory read occurs at 0x7FFDF000.
+4. Value 0xFFFFFFFF is pushed once.
+5. ESP decreases by exactly 4 bytes.
+6. EIP advances by exactly 7 bytes total.
+
+The 0x05 accumulator instruction must consume its four-byte immediate and update EAX:
+05 xx xx xx xx -> EAX = EAX + imm32, with ADD flags updated.
