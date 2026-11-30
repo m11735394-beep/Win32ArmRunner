@@ -1871,7 +1871,12 @@ namespace Win32ArmRunner.Core
 
         private static string NormalizeModuleName(string name)
         {
-            string value = name.Trim();
+            // PE import names are normally clean ASCII strings, but malformed or
+            // hand-built test images can carry trailing NUL/space characters.
+            // Normalize them before applying the module/API allow-list so a valid
+            // USER32 import such as RegisterClassExW is not rejected as Unknown.
+            string value = (name ?? string.Empty).Trim();
+            value = value.TrimEnd('\0', ' ', '\t', '\r', '\n');
             if (value.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
                 value = value.Substring(0, value.Length - 4);
             return value.ToUpperInvariant();
