@@ -145,7 +145,8 @@ namespace Win32ArmRunner.Core
                 PeImport import = pe.Imports[i];
                 int argumentCount;
                 HleApiId api = HleDispatcher.Resolve(import.DllName, import.FuncName, out argumentCount);
-                LogMessage("[IMPORT] " + import.DllName + "!" + import.FuncName + " -> " + api.ToString() + " argc=" + argumentCount.ToString(CultureInfo.InvariantCulture));
+                LogMessage("[IMPORT] " + (import.DllName ?? string.Empty) + "!" + (import.FuncName ?? string.Empty) +
+                " -> " + api.ToString() + " argc=" + argumentCount.ToString(CultureInfo.InvariantCulture));
                 CompatibilityApiRule fallbackRule = null;
                 bool hasFallback = api == HleApiId.Unknown && safeUnknownApiMode &&
                     compatibilityProfile != null &&
