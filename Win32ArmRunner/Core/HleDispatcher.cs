@@ -213,8 +213,9 @@ namespace Win32ArmRunner.Core
         public static HleApiId Resolve(string dllName, string functionName, out int argumentCount)
         {
             argumentCount = 0;
-            string function = (functionName ?? string.Empty).ToUpperInvariant();
-            string module = NormalizeModuleName(dllName ?? string.Empty);
+            string function = NormalizeImportName(functionName);
+            string module = NormalizeImportName(dllName);
+
             bool isUserApi = IsUserApi(function);
             bool isGdiApi = IsGdiApi(function);
             bool isAdvapiApi = IsAdvapiApi(function);
@@ -1869,17 +1870,19 @@ namespace Win32ArmRunner.Core
             }
         }
 
-        private static string NormalizeModuleName(string name)
+        private static string NormalizeImportName(string name)
         {
-            // PE import names are normally clean ASCII strings, but malformed or
-            // hand-built test images can carry trailing NUL/space characters.
-            // Normalize them before applying the module/API allow-list so a valid
-            // USER32 import such as RegisterClassExW is not rejected as Unknown.
             string value = (name ?? string.Empty).Trim();
             value = value.TrimEnd('\0', ' ', '\t', '\r', '\n');
-            if (value.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-                value = value.Substring(0, value.Length - 4);
             return value.ToUpperInvariant();
+        }
+
+        private static string NormalizeModuleName(string name)
+        {
+            string value = NormalizeImportName(name);
+            if (value.EndsWith(".DLL", StringComparison.Ordinal))
+                value = value.Substring(0, value.Length - 4);
+            return value;
         }
 
         private static string ReadUnicodeString(X86Machine machine, uint address, int maxChars)
